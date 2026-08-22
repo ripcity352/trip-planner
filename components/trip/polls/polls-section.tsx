@@ -36,6 +36,8 @@ interface PollsSectionProps {
   memberDisplayNameById: Readonly<Record<string, string | null>>;
   viewerDisplayName: string | null;
   now: Date;
+  /** #636 — pass-through to PollCard's `hide_from_celebrant` badge. */
+  celebrantName?: string | null;
 }
 
 export function PollsSection({
@@ -47,6 +49,7 @@ export function PollsSection({
   memberDisplayNameById,
   viewerDisplayName,
   now,
+  celebrantName,
 }: PollsSectionProps) {
   // `useCallback` is essential — PulsePoll's effect depends on a stable
   // function identity.
@@ -98,6 +101,7 @@ export function PollsSection({
                       isViewerOrganizer={isOrganizer}
                       viewerDisplayName={viewerDisplayName}
                       now={now}
+                      celebrantName={celebrantName}
                     />
                   </li>
                 ))}

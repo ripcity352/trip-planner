@@ -64,6 +64,8 @@ function makeView(overrides?: {
   votesB?: number;
   // #621 — an optional write-in third option, for attribution tests.
   writeIn?: { suggestedByDisplayName: string | null; votes?: number };
+  // #636 — non-default visibility, for the visibility-badge tests.
+  visibility?: PollView["poll"]["visibility"];
 }): PollView {
   const votesA = overrides?.votesA ?? 2;
   const votesB = overrides?.votesB ?? 1;
@@ -116,7 +118,7 @@ function makeView(overrides?: {
       id: "poll-1",
       trip_id: "trip-1",
       question: "Steakhouse or omakase?",
-      visibility: "everyone",
+      visibility: overrides?.visibility ?? "everyone",
       closes_on: overrides?.closes_on ?? null,
       created_by: "member-org",
       idempotency_key: null,
@@ -795,5 +797,85 @@ describe("PollCard write-in composer (#621)", () => {
       pollId: "poll-1",
       optionId: "opt-writein",
     });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Visibility badge (#636) — same treatment as AnnouncementCard: rendered
+// for EVERY viewer who can see the poll at all, never gated on
+// isViewerOrganizer. That gate is exactly the bug this fix closes.
+// ---------------------------------------------------------------------------
+
+describe("PollCard visibility badge (#636)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockVote.mockResolvedValue({ ok: true, optionId: "opt-a" });
+    mockRetract.mockResolvedValue({ ok: true });
+    mockAddOption.mockResolvedValue({ ok: true, optionId: "opt-writein" });
+  });
+
+  it("renders no visibility badge for the default 'everyone' visibility", () => {
+    render(
+      <PollCard
+        view={makeView({ visibility: "everyone" })}
+        canVote
+        onMutated={vi.fn()}
+        {...defaultCommentProps}
+      />
+    );
+    expect(screen.queryByTestId("visibility-badge")).not.toBeInTheDocument();
+  });
+
+  it("renders the organizers-only badge for isViewerOrganizer=false", () => {
+    render(
+      <PollCard
+        view={makeView({ visibility: "organizers_only" })}
+        canVote
+        onMutated={vi.fn()}
+        {...defaultCommentProps}
+        isViewerOrganizer={false}
+      />
+    );
+    expect(screen.getByTestId("visibility-badge")).toBeInTheDocument();
+  });
+
+  it("renders the organizers-only badge for isViewerOrganizer=true too — not role-gated", () => {
+    render(
+      <PollCard
+        view={makeView({ visibility: "organizers_only" })}
+        canVote
+        onMutated={vi.fn()}
+        {...defaultCommentProps}
+        isViewerOrganizer
+      />
+    );
+    expect(screen.getByTestId("visibility-badge")).toBeInTheDocument();
+  });
+
+  it("names the celebrant in the hide_from_celebrant badge when threaded, regardless of role", () => {
+    render(
+      <PollCard
+        view={makeView({ visibility: "hide_from_celebrant" })}
+        canVote
+        onMutated={vi.fn()}
+        {...defaultCommentProps}
+        isViewerOrganizer={false}
+        celebrantName="Mike Groom"
+      />
+    );
+    expect(screen.getByText("Hidden from Mike Groom")).toBeInTheDocument();
+  });
+
+  it("falls back to the generic celebrant noun when no name is threaded", () => {
+    render(
+      <PollCard
+        view={makeView({ visibility: "hide_from_celebrant" })}
+        canVote
+        onMutated={vi.fn()}
+        {...defaultCommentProps}
+        isViewerOrganizer
+      />
+    );
+    expect(screen.getByText("Hidden from the celebrant")).toBeInTheDocument();
   });
 });

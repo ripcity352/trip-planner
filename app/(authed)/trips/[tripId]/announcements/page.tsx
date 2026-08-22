@@ -183,6 +183,7 @@ export default async function AnnouncementsPage({ params }: PageProps) {
             memberDisplayNameById={Object.fromEntries(memberMapById)}
             viewerDisplayName={viewerDisplayName}
             now={now}
+            celebrantName={celebrantName}
           />
         }
         datePollLinkRow={

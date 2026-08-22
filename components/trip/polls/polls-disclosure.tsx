@@ -65,6 +65,8 @@ interface PollsDisclosureProps {
   memberDisplayNameById: Readonly<Record<string, string | null>>;
   viewerDisplayName: string | null;
   now: Date;
+  /** #636 — pass-through to PollsSection → PollCard's visibility badge. */
+  celebrantName?: string | null;
 }
 
 export function PollsDisclosure({
@@ -76,6 +78,7 @@ export function PollsDisclosure({
   memberDisplayNameById,
   viewerDisplayName,
   now,
+  celebrantName,
 }: PollsDisclosureProps) {
   // Date-only register (#211) — same "today" derivation as PollCard.
   const todayIso = format(new Date(), "yyyy-MM-dd");
@@ -144,6 +147,7 @@ export function PollsDisclosure({
             memberDisplayNameById={memberDisplayNameById}
             viewerDisplayName={viewerDisplayName}
             now={now}
+            celebrantName={celebrantName}
           />
         </div>
       ) : null}

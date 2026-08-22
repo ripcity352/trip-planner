@@ -29,15 +29,26 @@ import { CheckIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { M5_UI_STRINGS } from "@/lib/copy/empty-states";
+import { M3_UI_STRINGS, M5_UI_STRINGS } from "@/lib/copy/empty-states";
 import { ERRORS, type ErrorKey } from "@/lib/copy/errors";
 import { ERROR_LINE_CLASS } from "@/lib/ui/error-surface";
+import { hideFromCelebrantBadge } from "@/lib/utils/celebrant-badge";
 import { castPollVoteAction, retractPollVoteAction } from "@/lib/actions/polls";
 import { isPollClosed, leadingOptions } from "@/lib/db/polls";
 import { PollCommentThread } from "./poll-comment-thread";
 import { PollCommentComposer } from "./poll-comment-composer";
 import { PollWriteInComposer } from "./poll-writein-composer";
-import type { PollComment, PollOptionView, PollView } from "@/lib/db/types";
+import type { Poll, PollComment, PollOptionView, PollView } from "@/lib/db/types";
+
+/**
+ * Non-celebrant visibility labels. `hide_from_celebrant` is NOT here — it
+ * goes through `hideFromCelebrantBadge` so it can name the celebrant, same
+ * pattern as `AnnouncementCard` (#636 parity).
+ */
+const VISIBILITY_LABEL: Partial<Record<Poll["visibility"], string>> = {
+  organizers_only: M3_UI_STRINGS.announcements_badge_organizers_only,
+  custom: M3_UI_STRINGS.announcements_badge_custom,
+};
 
 interface PollCardProps {
   view: PollView;
@@ -58,6 +69,13 @@ interface PollCardProps {
   viewerDisplayName: string | null;
   /** Server-provided reference clock — see PollCommentThread re: hydration. */
   now: Date;
+  /**
+   * #636 — the trip celebrant's display name, threaded from the page so
+   * a `hide_from_celebrant` poll's badge names them ("Hidden from Mike
+   * Groom") instead of the generic register-leak "Hidden from the
+   * celebrant". Same contract as `AnnouncementCard`'s `celebrantName`.
+   */
+  celebrantName?: string | null;
 }
 
 export function PollCard({
@@ -69,6 +87,7 @@ export function PollCard({
   isViewerOrganizer,
   viewerDisplayName,
   now,
+  celebrantName,
 }: PollCardProps) {
   // Single-choice: one pending override (the new sole selection) —
   // unchanged from pre-#627 behavior.
@@ -230,6 +249,13 @@ export function PollCard({
 
   const interactive = canVote && !closed;
 
+  const visibilityLabel =
+    view.poll.visibility === "hide_from_celebrant"
+      ? hideFromCelebrantBadge(celebrantName)
+      : view.poll.visibility !== "everyone"
+        ? VISIBILITY_LABEL[view.poll.visibility]
+        : null;
+
   return (
     <Card>
       <CardHeader>
@@ -245,6 +271,14 @@ export function PollCard({
               )}
             </p>
           ) : null}
+          {visibilityLabel && (
+            <span
+              data-testid="visibility-badge"
+              className="inline-flex items-center rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground"
+            >
+              {visibilityLabel}
+            </span>
+          )}
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
