@@ -6,7 +6,7 @@
  *
  * Visibility rules:
  *   - `hide_from_celebrant` + viewer is celebrant → show placeholder only
- *   - `hide_from_celebrant` + viewer is organizer → show full card + badge
+ *   - `hide_from_celebrant` + viewer is non-celebrant → show full card + badge
  *   - All other visibility values → show full card (RLS already filtered)
  */
 
@@ -194,12 +194,12 @@ export function ItemCard({
       {/* Organizer visibility badge — hide_from_celebrant keeps the amber
           celebrant-name template; organizers_only / custom get the neutral
           muted badge, matching AnnouncementCard's non-default treatment. */}
-      {isHiddenFromCelebrant && isOrganizer ? (
+      {isHiddenFromCelebrant ? (
         <span className="inline-flex w-fit items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300">
           {hideFromCelebrantBadge(celebrantName)}
         </span>
       ) : null}
-      {nonCelebrantVisibilityLabel && isOrganizer ? (
+      {nonCelebrantVisibilityLabel ? (
         <span
           data-testid="visibility-badge"
           className="inline-flex w-fit items-center rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground"

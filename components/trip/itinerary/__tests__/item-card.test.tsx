@@ -392,6 +392,76 @@ describe("ItemCard", () => {
     expect(screen.queryByTestId("visibility-badge")).not.toBeInTheDocument();
   });
 
+  // #636: visibility badges now show for ANY non-celebrant viewer, not just
+  // organizers. Non-organizer members should see the same badge that organizers
+  // see for restricted visibility items, so they know an item is a surprise.
+  describe("visibility badges for non-organizer viewers", () => {
+    it("shows visibility badge for non-organizer, non-celebrant when hide_from_celebrant", () => {
+      render(
+        <ItemCard
+          item={makeItem({ visibility: "hide_from_celebrant" })}
+          {...baseProps}
+          isOrganizer={false}
+          isCelebrant={false}
+        />
+      );
+      expect(screen.getByText(/hidden from/i)).toBeInTheDocument();
+    });
+
+    it("shows 'Organizers only' badge for non-organizer, non-celebrant when visibility is organizers_only", () => {
+      render(
+        <ItemCard
+          item={makeItem({ visibility: "organizers_only" })}
+          {...baseProps}
+          isOrganizer={false}
+          isCelebrant={false}
+        />
+      );
+      expect(screen.getByText("Organizers only")).toBeInTheDocument();
+    });
+
+    it("shows 'Custom audience' badge for non-organizer, non-celebrant when visibility is custom", () => {
+      render(
+        <ItemCard
+          item={makeItem({ visibility: "custom" })}
+          {...baseProps}
+          isOrganizer={false}
+          isCelebrant={false}
+        />
+      );
+      expect(screen.getByText("Custom audience")).toBeInTheDocument();
+    });
+
+    it("still does not show badge for everyone-visibility items when non-organizer", () => {
+      render(
+        <ItemCard
+          item={makeItem({ visibility: "everyone" })}
+          {...baseProps}
+          isOrganizer={false}
+          isCelebrant={false}
+        />
+      );
+      expect(screen.queryByTestId("visibility-badge")).not.toBeInTheDocument();
+    });
+  });
+
+  // Regression test: celebrant viewing hide_from_celebrant still gets ONLY
+  // the placeholder, never the full card or badge.
+  it("does not show visibility badge for celebrant on hide_from_celebrant item (placeholder-only enforcement)", () => {
+    const { container } = render(
+      <ItemCard
+        item={makeItem({ visibility: "hide_from_celebrant" })}
+        {...baseProps}
+        isCelebrant={true}
+      />
+    );
+    // Celebrant should see ONLY the placeholder, not the full card at all
+    expect(screen.getByText("Something planned")).toBeInTheDocument();
+    expect(screen.queryByText("Dinner at the Wynn")).not.toBeInTheDocument();
+    // No visibility badge should render for the celebrant
+    expect(screen.queryByText(/hidden from/i)).not.toBeInTheDocument();
+  });
+
   it("renders ItemRsvpChip with correct initial status", () => {
     render(
       <ItemCard item={makeItem()} {...baseProps} myRsvpStatus="skipping" />
