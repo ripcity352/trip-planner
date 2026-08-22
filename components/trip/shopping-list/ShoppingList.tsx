@@ -157,6 +157,7 @@ export function ShoppingList({
       reactionSummary={reactionsByItem[item.id]}
       commentCount={commentCountByItem[item.id] ?? 0}
       onOpenItem={setOpenItemId}
+      celebrantName={celebrantName}
     />
   );
 

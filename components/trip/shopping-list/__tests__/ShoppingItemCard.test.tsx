@@ -20,7 +20,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import { SHOPPING_LIST_UI_STRINGS } from "@/lib/copy/empty-states";
+import { M3_UI_STRINGS, SHOPPING_LIST_UI_STRINGS } from "@/lib/copy/empty-states";
 import { ROW_LIKE_EMOJI } from "@/lib/reactions/shopping-constants";
 import type { ShoppingItem, ShoppingItemReactionSummary, TripMember } from "@/lib/db/types";
 
@@ -115,6 +115,7 @@ async function renderCard(
     commentCount?: number;
     onOpenItem?: (itemId: string) => void;
     canDelete?: boolean;
+    celebrantName?: string | null;
   } = {}
 ) {
   const { ShoppingItemCard } = await import(
@@ -131,6 +132,7 @@ async function renderCard(
       reactionSummary={props.reactionSummary}
       commentCount={props.commentCount ?? 0}
       onOpenItem={onOpenItem}
+      celebrantName={props.celebrantName}
     />
   );
   return { onOpenItem, item };
@@ -744,5 +746,42 @@ describe("<ShoppingItemCard /> — row-open a11y preserved (spec §4)", () => {
     });
     fireEvent.click(screen.getByText(item.name));
     expect(onOpenItem).toHaveBeenCalledWith(item.id);
+  });
+});
+
+// #636 — visibility badge parity: every viewer who can see a restricted
+// item sees the badge (no organizer/role gate — this component has no
+// `isOrganizer` prop and must not gain one for this).
+describe("<ShoppingItemCard /> — visibility badge (#636)", () => {
+  it("hide_from_celebrant renders 'Hidden from {name}' using the celebrantName prop", async () => {
+    await renderCard({
+      item: { visibility: "hide_from_celebrant" },
+      celebrantName: "Mike Groom",
+    });
+    expect(screen.getByTestId("visibility-badge")).toHaveTextContent(
+      "Hidden from Mike Groom"
+    );
+  });
+
+  it("hide_from_celebrant falls back to the generic noun when celebrantName is absent", async () => {
+    await renderCard({
+      item: { visibility: "hide_from_celebrant" },
+      celebrantName: null,
+    });
+    expect(screen.getByTestId("visibility-badge")).toHaveTextContent(
+      `Hidden from ${M3_UI_STRINGS.celebrant_generic_fallback}`
+    );
+  });
+
+  it("organizers_only renders the 'Organizers only' badge", async () => {
+    await renderCard({ item: { visibility: "organizers_only" } });
+    expect(screen.getByTestId("visibility-badge")).toHaveTextContent(
+      M3_UI_STRINGS.announcements_badge_organizers_only
+    );
+  });
+
+  it("everyone (default) renders no visibility badge", async () => {
+    await renderCard({ item: { visibility: "everyone" } });
+    expect(screen.queryByTestId("visibility-badge")).not.toBeInTheDocument();
   });
 });

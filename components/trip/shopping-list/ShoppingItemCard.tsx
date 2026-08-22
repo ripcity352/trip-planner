@@ -112,10 +112,11 @@ import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { ERROR_LINE_CLASS } from "@/lib/ui/error-surface";
 import { callAction } from "@/lib/ui/call-action";
-import { SHOPPING_LIST_UI_STRINGS } from "@/lib/copy/empty-states";
+import { M3_UI_STRINGS, SHOPPING_LIST_UI_STRINGS } from "@/lib/copy/empty-states";
 import { ERRORS, type ErrorKey } from "@/lib/copy/errors";
 import { formatCents } from "@/lib/utils/format-cents";
 import { resolveMemberName } from "@/lib/utils/member-display";
+import { hideFromCelebrantBadge } from "@/lib/utils/celebrant-badge";
 import {
   assignShoppingItem,
   completeShoppingItem,
@@ -145,6 +146,16 @@ const STATE_GLYPH: Record<ShoppingItemState, string> = {
 
 const TERMINAL_STATES = new Set<ShoppingItemState>(["completed", "removed"]);
 
+/**
+ * Non-celebrant visibility labels (parity with `AnnouncementCard`).
+ * `hide_from_celebrant` is NOT here — it goes through `hideFromCelebrantBadge`
+ * so it can name the celebrant (#405-B).
+ */
+const VISIBILITY_LABEL: Partial<Record<ShoppingItem["visibility"], string>> = {
+  organizers_only: M3_UI_STRINGS.announcements_badge_organizers_only,
+  custom: M3_UI_STRINGS.announcements_badge_custom,
+};
+
 export interface ShoppingItemCardProps {
   item: ShoppingItem;
   memberMap: ReadonlyMap<string, TripMember>;
@@ -158,6 +169,12 @@ export interface ShoppingItemCardProps {
   commentCount: number;
   /** Opens the P2-T6 detail sheet for this item. */
   onOpenItem: (itemId: string) => void;
+  /**
+   * #636 — the trip celebrant's display name, threaded from the page so
+   * the `hide_from_celebrant` badge names them ("Hidden from Mike Groom")
+   * instead of the generic register-leak "Hidden from the celebrant".
+   */
+  celebrantName?: string | null;
 }
 
 export function ShoppingItemCard({
@@ -168,6 +185,7 @@ export function ShoppingItemCard({
   reactionSummary,
   commentCount,
   onOpenItem,
+  celebrantName,
 }: ShoppingItemCardProps) {
   const router = useRouter();
   const [isPending, startTransition] = React.useTransition();
@@ -213,6 +231,13 @@ export function ShoppingItemCard({
   const state = deriveShoppingItemState(item);
   const isTerminal = TERMINAL_STATES.has(state);
   const claimerId = item.claimed_by_trip_member_id;
+
+  const visibilityLabel =
+    item.visibility === "hide_from_celebrant"
+      ? hideFromCelebrantBadge(celebrantName)
+      : item.visibility !== "everyone"
+        ? VISIBILITY_LABEL[item.visibility]
+        : null;
 
   const runMutation = (action: () => Promise<{ ok: true } | { ok: false; errorKey: ErrorKey }>) => {
     setErrorKey(null);
@@ -397,6 +422,15 @@ export function ShoppingItemCard({
               ) : null}
             </span>
           </button>
+
+          {visibilityLabel ? (
+            <span
+              data-testid="visibility-badge"
+              className="mt-1 inline-flex w-fit items-center rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground"
+            >
+              {visibilityLabel}
+            </span>
+          ) : null}
 
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
             <span className="text-muted-foreground">{statusLine}</span>
